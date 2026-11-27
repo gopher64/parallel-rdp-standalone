@@ -1089,12 +1089,14 @@ bool Context::create_device(VkPhysicalDevice gpu_, VkSurfaceKHR surface,
 		return false;
 	}
 
+#ifdef ANDROID
 	if (gpu_props.vendorID == VENDOR_ID_ARM)
 	{
 		// Template-based push descriptor updates can crash the Mali driver.
 		LOGW("Disabling push descriptors on the Android Mali driver.\n");
 		flags &= ~CONTEXT_CREATION_ENABLE_PUSH_DESCRIPTOR_BIT;
 	}
+#endif
 
 	vkGetPhysicalDeviceMemoryProperties(gpu, &mem_props);
 
