@@ -61,6 +61,7 @@ struct BottomRTASGeometry
 	uint32_t num_primitives;
 
 	VkDeviceAddress transform;
+	VkGeometryFlagsKHR flags;
 };
 
 struct BottomRTASCreateInfo
@@ -68,18 +69,12 @@ struct BottomRTASCreateInfo
 	BLASMode mode;
 	const BottomRTASGeometry *geometries;
 	size_t count;
-};
-
-struct RTASInstance
-{
-	// One of the two.
-	const VkAccelerationStructureInstanceKHR *instance;
-	VkDeviceAddress bda;
+	const RTAS *update_source;
 };
 
 struct TopRTASCreateInfo
 {
-	const RTASInstance *instances;
+	const VkAccelerationStructureInstanceKHR *instances;
 	size_t count;
 };
 
@@ -103,6 +98,11 @@ public:
 	inline VkDeviceAddress get_device_address() const
 	{
 		return bda;
+	}
+
+	inline VkDeviceSize get_backing_size() const
+	{
+		return backing->get_create_info().size;
 	}
 
 	VkDeviceSize get_scratch_size(BuildMode mode) const;
