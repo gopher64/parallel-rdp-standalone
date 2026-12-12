@@ -3204,6 +3204,13 @@ void Renderer::prepare_tmem_upload(UploadInfo &upload)
 	uint32_t end = addr + (upload.height - 1) * upload.vram_width * bytes_per_texel + row_bytes;
 	uint32_t length = ((end + 63u) & ~63u) - src;
 
+	// The shader consumes whole 64-bit groups, so the snapshot only needs the
+	// texture bytes rounded up to the containing group; the padding that
+	// resize() adds past this span stays zero-initialized. Copying the full
+	// 64-byte-aligned length instead reads up to 63 bytes of adjacent guest
+	// RDRAM past the texture end.
+	uint32_t copied = std::min(length, ((end + 7u) & ~7u) - src);
+
 	// TMEM uploads run before draws in a batch, so finish any earlier draw
 	// that writes into the source range before queuing this upload.
 	if (tmem_upload_needs_flush(src, length))
@@ -3222,7 +3229,7 @@ void Renderer::prepare_tmem_upload(UploadInfo &upload)
 		size_t dst = data.size(); // stays a multiple of 64
 		data.resize(dst + length);
 		if (src < rdram_size)
-			memcpy(data.data() + dst, snapshot_host_rdram + src, std::min<size_t>(length, rdram_size - src));
+			memcpy(data.data() + dst, snapshot_host_rdram + src, std::min<size_t>(copied, rdram_size - src));
 		upload.vram_addr = uint32_t(dst) + addr - src;
 	}
 	else if (!is_host_coherent)
